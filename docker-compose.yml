@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: bip-postgres
+    environment:
+      POSTGRES_DB: beneficiodb
+      POSTGRES_USER: bip_user
+      POSTGRES_PASSWORD: bip_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    networks:
+      - bip-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bip_user -d beneficiodb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  bip-network:
+    driver: bridge
+

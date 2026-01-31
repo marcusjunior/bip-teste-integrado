@@ -1,0 +1,174 @@
+<div class="container">
+  <h1>Sistema de Gerenciamento de Benefícios</h1>
+
+  <div *ngIf="success" class="alert alert-success">
+    {{ success }}
+  </div>
+
+  <div *ngIf="error" class="alert alert-error">
+    {{ error }}
+    <button (click)="clearMessages()" class="close">&times;</button>
+  </div>
+
+  <div style="margin-bottom: 20px;">
+    <button (click)="openCreateModal()" class="btn btn-primary">Novo Benefício</button>
+    <button (click)="openTransferModal()" class="btn btn-success">Transferir Valores</button>
+    <button (click)="loadBeneficios()" class="btn btn-warning">Atualizar Lista</button>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    Carregando...
+  </div>
+
+  <table *ngIf="!loading && beneficios.length > 0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nome</th>
+        <th>Descrição</th>
+        <th>Valor</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let beneficio of beneficios">
+        <td>{{ beneficio.id }}</td>
+        <td>{{ beneficio.nome }}</td>
+        <td>{{ beneficio.descricao || '-' }}</td>
+        <td>R$ {{ beneficio.valor.toFixed(2) }}</td>
+        <td>
+          <span [class]="beneficio.ativo ? 'badge badge-success' : 'badge badge-danger'">
+            {{ beneficio.ativo ? 'Ativo' : 'Inativo' }}
+          </span>
+        </td>
+        <td class="actions">
+          <button (click)="openEditModal(beneficio)" class="btn btn-warning">Editar</button>
+          <button (click)="deleteBeneficio(beneficio.id)" class="btn btn-danger">Excluir</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="!loading && beneficios.length === 0" style="text-align: center; padding: 40px; color: #666;">
+    Nenhum benefício cadastrado
+  </div>
+</div>
+
+<div [class.show]="showCreateModal" class="modal" (click)="closeCreateModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Novo Benefício</h2>
+      <span class="close" (click)="closeCreateModal()">&times;</span>
+    </div>
+
+    <form (ngSubmit)="createBeneficio()">
+      <div class="form-group">
+        <label for="nome">Nome *</label>
+        <input type="text" id="nome" [(ngModel)]="newBeneficio.nome" name="nome" required>
+      </div>
+
+      <div class="form-group">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao" [(ngModel)]="newBeneficio.descricao" name="descricao" rows="3"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="valor">Valor *</label>
+        <input type="number" id="valor" [(ngModel)]="newBeneficio.valor" name="valor" step="0.01" min="0" required>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <input type="checkbox" [(ngModel)]="newBeneficio.ativo" name="ativo">
+          Ativo
+        </label>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <button type="submit" class="btn btn-success">Criar</button>
+        <button type="button" (click)="closeCreateModal()" class="btn btn-danger">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div [class.show]="showEditModal" class="modal" (click)="closeEditModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Editar Benefício</h2>
+      <span class="close" (click)="closeEditModal()">&times;</span>
+    </div>
+
+    <form (ngSubmit)="updateBeneficio()">
+      <div class="form-group">
+        <label for="edit-nome">Nome *</label>
+        <input type="text" id="edit-nome" [(ngModel)]="editingBeneficio.nome" name="nome" required>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-descricao">Descrição</label>
+        <textarea id="edit-descricao" [(ngModel)]="editingBeneficio.descricao" name="descricao" rows="3"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-valor">Valor *</label>
+        <input type="number" id="edit-valor" [(ngModel)]="editingBeneficio.valor" name="valor" step="0.01" min="0" required>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <input type="checkbox" [(ngModel)]="editingBeneficio.ativo" name="ativo">
+          Ativo
+        </label>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <button type="submit" class="btn btn-success">Salvar</button>
+        <button type="button" (click)="closeEditModal()" class="btn btn-danger">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div [class.show]="showTransferModal" class="modal" (click)="closeTransferModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Transferir Valores</h2>
+      <span class="close" (click)="closeTransferModal()">&times;</span>
+    </div>
+
+    <form (ngSubmit)="realizarTransferencia()">
+      <div class="form-group">
+        <label for="origemId">Benefício de Origem *</label>
+        <select id="origemId" [(ngModel)]="transferencia.origemId" name="origemId" required>
+          <option value="0">Selecione...</option>
+          <option *ngFor="let b of beneficios" [value]="b.id">
+            {{ b.id }} - {{ b.nome }} (R$ {{ b.valor.toFixed(2) }})
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="destinoId">Benefício de Destino *</label>
+        <select id="destinoId" [(ngModel)]="transferencia.destinoId" name="destinoId" required>
+          <option value="0">Selecione...</option>
+          <option *ngFor="let b of beneficios" [value]="b.id">
+            {{ b.id }} - {{ b.nome }} (R$ {{ b.valor.toFixed(2) }})
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="valorTransf">Valor *</label>
+        <input type="number" id="valorTransf" [(ngModel)]="transferencia.valor" name="valor" step="0.01" min="0.01" required>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <button type="submit" class="btn btn-success">Transferir</button>
+        <button type="button" (click)="closeTransferModal()" class="btn btn-danger">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
